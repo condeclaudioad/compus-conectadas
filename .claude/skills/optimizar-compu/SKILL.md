@@ -14,6 +14,8 @@ Orden: **diagnóstico → propuesta con números → la persona aprueba → ejec
 - **Nunca matar un proceso sin OK**, y nunca procesos del sistema.
 - Todo lo que pide contraseña o permisos del sistema lo hace la persona.
 - Si `$ARGUMENTS` es `casa` y existe el alias `ssh casa`, el diagnóstico corre en esa compu por ssh. Por defecto, en la compu actual. Al terminar, ofrecé repetirlo en la otra.
+- Por ssh, empezá cada comando con `export PATH=/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH;` (si no, `brew`, `npm` o `docker` "no existen").
+- Todo lo que cambia una preferencia se anota con su forma de **deshacerlo**, y se le dice a la persona.
 
 ## 1 · Diagnóstico (solo lectura)
 
@@ -22,7 +24,8 @@ Detectá el sistema con `uname`.
 **Mac**
 - Disco: `df -h /`
 - Lo que más ocupa y se puede limpiar sin riesgo (cada uno con `du -sh`, ignorando errores):
-  `~/Library/Caches`, `~/Library/Developer/Xcode/DerivedData`, `$(brew --cache)`, `~/.npm`, `~/Library/Caches/pnpm`, `~/Library/Caches/pip`, `~/.Trash`.
+  `~/Library/Caches`, `~/Library/Developer/Xcode/DerivedData`, `"$(brew --cache)"`, `~/.npm`, `~/Library/Caches/pnpm`, `~/Library/Caches/pip`, `~/.Trash`.
+- Qué apps llenan las cachés: `du -sh ~/Library/Caches/* 2>/dev/null | sort -hr | head`
 - Docker, si está: `docker system df`.
 - Descargas grandes (solo listar): `find ~/Downloads -type f -size +500M -exec du -h {} + | sort -hr | head -20`
 - RAM: `memory_pressure | tail -1`, `vm_stat`, y los que más consumen: `ps -Ao pid,rss,comm -m | head -15` (rss en KB → mostralo en MB/GB).
@@ -43,13 +46,14 @@ Una tabla corta: **qué**, **cuánto libera o mejora**, **riesgo** (ninguno / ba
 **Disco (Mac)**
 - `brew cleanup -s`
 - `npm cache clean --force` (y `pnpm store prune` si usa pnpm)
-- `rm -rf ~/Library/Developer/Xcode/DerivedData/*` (Xcode lo regenera)
+- `rm -rf ~/Library/Developer/Xcode/DerivedData` (Xcode la vuelve a crear; sin `*`, que en zsh falla si la carpeta está vacía)
 - Cachés de apps en `~/Library/Caches`: borrar solo carpetas de apps cerradas, nunca la carpeta entera de golpe sin mostrar qué hay.
 - `docker system prune` **solo con confirmación explícita**: borra contenedores parados e imágenes sin usar.
 - Papelera: que la vacíe la persona.
 
 **RAM**
 - Proponé cerrar las apps que más consumen y no se usan, y terminar procesos de desarrollo viejos (`kill <pid>`) con OK uno por uno.
+- Antes de matar algo que diga `claude`, mirá si es un trabajo vivo: `pgrep -fl claude` y `tmux ls`. Los `rep-…` son trabajos de `/repartir`: se paran con `repartir parar <nombre>`.
 - Una compu que trabaja 24/7 rinde mejor con un reinicio por semana.
 
 **Animaciones (Mac)**
@@ -61,6 +65,11 @@ Una tabla corta: **qué**, **cuánto libera o mejora**, **riesgo** (ninguno / ba
   killall Dock
   ```
 - Ventanas sin animación al abrir: `defaults write NSGlobalDomain NSAutomaticWindowAnimationsEnabled -bool false`
+- **Para deshacerlo** (decíselo a la persona):
+  ```
+  defaults delete com.apple.dock autohide-delay; defaults delete com.apple.dock autohide-time-modifier; killall Dock
+  defaults delete NSGlobalDomain NSAutomaticWindowAnimationsEnabled
+  ```
 
 **Animaciones (Windows):** Ajustes → Accesibilidad → Efectos visuales → **Efectos de animación** desactivado y **Efectos de transparencia** desactivado.
 
