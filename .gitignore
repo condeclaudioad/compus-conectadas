@@ -1,0 +1,9 @@
+.env
+.env.*
+*.key
+*.pem
+secrets/
+.DS_Store
+__pycache__/
+*.pyc
+.claude/settings.local.json
